@@ -75,9 +75,8 @@
       "nome": "Usuário Teste",
       "email": "teste@exemplo.com",
       "senha": "123456789",
-      "favoritos": [
-        " "
-      ]
+      "favoritos": [],
+      "isAdmin": false
     },
     {
       "id": "44b2",
@@ -88,14 +87,16 @@
         "2",
         "1",
         "1RsVTXh"
-      ]
+      ],
+      "isAdmin": true
     },
     {
       "id": "dab5",
       "nome": "João",
       "email": "joaobatista@gmail.com",
       "senha": "123456789",
-      "favoritos": []
+      "favoritos": [],
+      "isAdmin": false
     }
   ]
 }

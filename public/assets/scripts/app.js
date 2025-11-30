@@ -546,27 +546,52 @@ function atualizarInterfaceLogin() {
     const user = getUsuarioLogado();
     const navUl = document.querySelector('.site-header nav ul');
 
-    if (!navUl) return;
+    const homeLi = navUl.querySelector('li:first-child');
+    if (homeLi) {
+        let nextSibling = homeLi.nextElementSibling;
+        while (nextSibling) {
+            const temp = nextSibling.nextElementSibling;
+            navUl.removeChild(nextSibling);
+            nextSibling = temp;
+        }
+    }
 
-    navUl.innerHTML = `
-        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
-    `;
+    let menuHTML = '';
 
     if (user) {
-        navUl.innerHTML += `
-            <li class="nav-item"><a class="nav-link" href="cadastro_categorias.html">Cadastro</a></li>
+        // Usuário logado
+        menuHTML += `
             <li class="nav-item"><a class="nav-link" href="favoritos.html">Favoritos</a></li>
+        `;
+        
+        // APENAS para administradores
+        if (user.isAdmin) {
+             menuHTML += `<li class="nav-item"><a class="nav-link" href="cadastro_categorias.html">Cadastro</a></li>`;
+        }
+        
+        // Opção de Logout
+        menuHTML += `
             <li class="nav-item"><a class="nav-link text-danger" href="#" onclick="logoutUser(event)">Logout</a></li>
         `;
     } else {
-        navUl.innerHTML += `
+        // Usuário deslogado
+        menuHTML += `
             <li class="nav-item"><a class="nav-link" href="login.html">Login</a></li>
         `;
     }
+    
+    navUl.innerHTML += menuHTML;
 }
 
 // CRUD de categorias 
 async function inicializarCRUD() {
+    const user = getUsuarioLogado();
+    if (!user || !user.isAdmin) {
+        alert('Acesso negado. Você precisa ser um administrador para gerenciar o cadastro.');
+        window.location.href = 'index.html'; 
+        return; 
+    }
+
     const form = document.getElementById("formCategoria");
     const lista = document.getElementById("listaCategorias");
     const btnAtualizar = document.getElementById("btnAtualizar");

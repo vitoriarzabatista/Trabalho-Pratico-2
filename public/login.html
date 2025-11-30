@@ -109,6 +109,9 @@
              const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
              modal.hide();
         });
+        document.addEventListener('DOMContentLoaded', () => {
+        atualizarInterfaceLogin()
+        });
     </script>
 </body>
 </html>
