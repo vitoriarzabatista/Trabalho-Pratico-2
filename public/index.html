@@ -23,6 +23,7 @@
         <ul class="nav">
           <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
           <li class="nav-item"><a class="nav-link" href="cadastro_categorias.html">Cadastro</a></li>
+          <li class="nav-item"><a class="nav-link" href="favoritos.html">Favoritos</a></li>
         </ul>
       </nav>
     </div>
@@ -51,6 +52,14 @@
   <main class="container mb-5">
     <h2 class="section-title">Descubra a Villa</h2>
     <br>
+    <div class="input-group mb-4">
+      <input type="text" class="form-control" placeholder="Pesquisar por nome ou descrição..." id="campoPesquisa" aria-label="Pesquisar por nome ou descrição">
+      <button class="btn btn-outline-secondary" type="button" id="btnPesquisar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16">
+          <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.085.122l3.05 3.05a1 1 0 0 0 1.414-1.414l-3.05-3.05q-.062-.04-.122-.084m-1.414.773A5.5 5.5 0 1 1 12 6.5a5.5 5.5 0 0 1-5.5 5.5"/>
+        </svg>
+      </button>
+    </div>
     <div id="mainContentContainer"></div>
   </main>
 
@@ -83,7 +92,8 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       carregarCarrossel(); 
-      carregarCategorias(); 
+      carregarCategorias();
+      inicializarBusca(); 
     });
   </script>
 </body>

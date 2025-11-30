@@ -28,15 +28,6 @@
       "dataEvento": "2025-11-10"
     },
     {
-      "id": "4",
-      "tipo": "Eventos",
-      "nome": "Noite de Gala",
-      "descricao": "Jantar ao ar livre em nossos jardins.",
-      "descricaodetalhada": "A Noite de Gala na Villa Cetinale é o auge da elegância. O evento é montado nos jardins iluminados por centenas de velas e lustres suspensos. Convidados desfrutam de um jantar sofisticado ao som de uma orquestra local, enquanto o pôr do sol se dissolve nas colinas da Toscana. É uma celebração inesquecível de arte, cultura e sofisticação — o verdadeiro espírito italiano em sua forma mais pura.",
-      "imagem": "img/evento4.jpg",
-      "dataEvento": "2025-11-10"
-    },
-    {
       "id": "5",
       "tipo": "Eventos",
       "nome": "Tour pelas Vinícolas Exclusivas",
@@ -44,7 +35,6 @@
       "descricaodetalhada": "O Tour pelas Vinícolas Exclusivas é uma experiência imersiva nos bastidores da produção dos vinhos toscanos. Os visitantes percorrem os vinhedos centenários acompanhados por enólogos especializados, conhecendo o processo de cultivo, colheita e fermentação das uvas. A visita inclui uma parada na adega histórica da Villa, onde é possível degustar vinhos premiados e harmonizados com queijos e azeites locais. Ideal para amantes da enogastronomia, o tour combina aprendizado, cultura e sabores autênticos da Itália.",
       "imagem": "img/vinicula.jpg",
       "dataEvento": "2025-11-15"
-      
     },
     {
       "tipo": "Gastronomia",

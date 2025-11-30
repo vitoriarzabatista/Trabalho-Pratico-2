@@ -1,4 +1,104 @@
 const API_URL = "http://localhost:3000/categorias";
+const FAVORITOS_KEY = 'villaCetinaleFavoritos';
+
+function debounce(func, delay) {
+    let timeout;
+    return function() {
+        const context = this;
+        const args = arguments;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(context, args), delay);
+    };
+}
+
+function getFavoritos() {
+    const favoritos = localStorage.getItem(FAVORITOS_KEY);
+    return favoritos ? JSON.parse(favoritos) : [];
+}
+
+function setFavoritos(favoritos) {
+    localStorage.setItem(FAVORITOS_KEY, JSON.stringify(favoritos));
+}
+
+function toggleFavorito(id, event) {
+    if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+    }
+    
+    const idString = String(id);
+    let favoritos = getFavoritos();
+    const index = favoritos.indexOf(idString);
+
+    if (index > -1) {
+        favoritos.splice(index, 1);
+        alert('Removido dos favoritos!');
+    } else {
+        favoritos.push(idString);
+        alert('Adicionado aos favoritos!');
+    }
+
+    setFavoritos(favoritos);
+    try { carregarCategorias(); } catch (e) {} 
+    try { carregarFavoritos(); } catch (e) {}
+}
+
+async function carregarFavoritos() {
+    const container = document.getElementById("favoritosContainer");
+    if (!container) return;
+
+    const idsFavoritos = getFavoritos();
+    container.innerHTML = "";
+
+    if (idsFavoritos.length === 0) {
+        container.innerHTML = `<div class="alert alert-info" role="alert">Você ainda não possui itens favoritos. Adicione alguns na <a href="index.html" class="alert-link">página principal</a>!</div>`;
+        return;
+    }
+    
+    try {
+        const res = await fetch(API_URL);
+        const todasCategorias = await res.json();
+        
+        const favoritos = todasCategorias.filter(item => 
+            idsFavoritos.includes(String(item.id))
+        );
+        
+        let favoritosHTML = '<div class="row row-cols-1 row-cols-md-3 g-4">';
+
+        favoritos.forEach(item => {
+            const heartIcon = '❤️'; 
+            
+            favoritosHTML += `
+                <div class="col">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-img-top-wrapper position-relative">
+                            <img src="${item.imagem}" class="card-img-top" alt="${item.nome}" onerror="this.onerror=null;this.src='https://placehold.co/400x300/a89f92/ffffff?text=${item.nome.replace(' ', '+')}'">
+                            
+                            <a href="#" onclick="toggleFavorito('${item.id}', event)" class="position-absolute top-0 end-0 p-2 me-1 mt-1 fs-5 bg-white rounded-circle shadow-sm" style="z-index: 10;">
+                                <span class="text-danger" aria-label="Remover dos favoritos">${heartIcon}</span>
+                            </a>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <span class="pill mb-2">${item.tipo}</span>
+                            <h5 class="card-title">${item.nome}</h5>
+                            <p class="card-text text-muted">${item.descricao}</p>
+                            <div class="mt-auto">
+                                <a href="detalhes.html?id=${item.id}" class="btn btn-outline-dark btn-sm">Ver detalhes</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        favoritosHTML += '</div>';
+        container.innerHTML = favoritosHTML;
+
+    } catch (err) {
+        console.error("Erro ao carregar favoritos:", err);
+        container.innerHTML = `<div class="alert alert-danger" role="alert">Erro ao carregar seus itens favoritos.</div>`;
+    }
+}
 
 function agruparPor(array, key) {
     return array.reduce((acc, item) => {
@@ -62,17 +162,33 @@ async function carregarCarrossel() {
     }
 }
 
-// Lista as categorias na pagina inicial 
-async function carregarCategorias() {
+async function carregarCategorias(termoBusca = "") {
     try {
         const res = await fetch(API_URL);
-        const itens = await res.json();
+        let itens = await res.json();
 
         const mainContainer = document.getElementById("mainContentContainer");
         if (!mainContainer) return; 
         
         mainContainer.innerHTML = ""; 
 
+        const termo = termoBusca.toLowerCase().trim();
+        if (termo) {
+            itens = itens.filter(item => {
+                const nome = item.nome.toLowerCase();
+                const descricao = item.descricao.toLowerCase();
+                const tipo = item.tipo.toLowerCase();
+            
+                return nome.includes(termo) || descricao.includes(termo) || tipo.includes(termo);
+            });
+            
+            if (itens.length === 0) {
+                mainContainer.innerHTML = `<div class="alert alert-warning my-4" role="alert">Nenhum resultado encontrado para **"${termoBusca}"**. Tente um termo diferente.</div>`;
+                return;
+            }
+        }
+
+        const favoritosAtuais = getFavoritos();
         const gruposPorTipo = agruparPor(itens, 'tipo');
 
         const descricoesCategoria = {
@@ -94,11 +210,20 @@ async function carregarCategorias() {
             `;
 
             itensDoTipo.forEach(item => {
+                const isFavorito = favoritosAtuais.includes(String(item.id));
+                const heartClass = isFavorito ? 'text-danger' : 'text-secondary'; 
+                const heartIcon = isFavorito ? '❤️' : '🤍';
+
                 categoriaHTML += `
                     <div class="col">
                         <div class="card h-100 shadow-sm">
                             <!-- Fallback de imagem -->
-                            <img src="${item.imagem}" class="card-img-top" alt="${item.nome}" onerror="this.onerror=null;this.src='https://placehold.co/400x300/a89f92/ffffff?text=${item.nome.replace(' ', '+')}'">
+                            <div class="card-img-top-wrapper position-relative">
+                                <img src="${item.imagem}" class="card-img-top" alt="${item.nome}" onerror="this.onerror=null;this.src='https://placehold.co/400x300/a89f92/ffffff?text=${item.nome.replace(' ', '+')}'">
+                                <a href="#" onclick="toggleFavorito('${item.id}', event)" class="position-absolute top-0 end-0 p-2 me-1 mt-1 fs-5 bg-white rounded-circle shadow-sm" style="z-index: 10;">
+                                    <span class="${heartClass}" aria-label="${isFavorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">${heartIcon}</span>
+                                </a>
+                            </div>
                             <div class="card-body d-flex flex-column">
                                 <span class="pill mb-2">${item.tipo}</span>
                                 <h5 class="card-title">${item.nome}</h5>
@@ -126,6 +251,44 @@ async function carregarCategorias() {
     }
 }
 
+function inicializarBusca() {
+    // CORREÇÃO: Usar os IDs do HTML
+    const campoBusca = document.getElementById('campoPesquisa');
+    const btnBusca = document.getElementById('btnPesquisar');
+
+    if (campoBusca) {
+        
+        // NOVO: Versão da busca com atraso de 300ms
+        const buscaAtrasada = debounce(() => {
+            // Chama a função carregarCategorias
+            carregarCategorias(campoBusca.value);
+        }, 300); 
+
+        // 1. Pesquisa DINÂMICA (Com Debounce no 'input')
+        campoBusca.addEventListener('input', () => {
+            if (campoBusca.value.trim() === "") {
+                carregarCategorias(); // Carrega tudo imediatamente
+            } else {
+                buscaAtrasada(); // Usa debounce
+            }
+        });
+        
+        // 2. Pesquisa por Enter (Imediata)
+        campoBusca.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') {
+                carregarCategorias(campoBusca.value);
+            }
+        });
+    }
+    
+    // 3. Pesquisa por Clique (Imediata)
+    if (btnBusca && campoBusca) {
+        btnBusca.addEventListener('click', () => {
+             carregarCategorias(campoBusca.value);
+        });
+    }
+}
+
 // mostra detalhe por id 
 async function carregarDetalhes() {
     const params = new URLSearchParams(window.location.search);
@@ -149,8 +312,6 @@ async function carregarDetalhes() {
                     <p class="text-muted">${cat.descricao}</p>
                     <hr>
                     <h5>Categoria: ${cat.tipo}</h5>
-                    <!-- Exibe a data formatada se for um evento -->
-                    ${cat.tipo === 'Eventos' && cat.dataEvento ? `<p class="fw-bold text-success">Data do Evento: ${new Date(cat.dataEvento).toLocaleDateString('pt-BR', {timeZone: 'UTC'})}</p>` : ''}
                     <p>${cat.descricaodetalhada}</p>
                     <a href="index.html" class="btn btn-outline-primary mt-3">Voltar</a>
                 </div>
@@ -220,7 +381,6 @@ async function inicializarCRUD() {
                 li.innerHTML = `
                     <div>
                         <strong>${cat.nome}</strong>
-                        <br><small class="text-muted">${cat.tipo} ${cat.dataEvento ? `(${cat.dataEvento})` : ''}</small>
                     </div>
                     <button class="btn btn-sm btn-outline-primary">Selecionar</button>
                 `;
@@ -242,7 +402,6 @@ async function inicializarCRUD() {
         document.getElementById("descricao").value = cat.descricao;
         document.getElementById("descricaodetalhada").value = cat.descricaodetalhada || "";
         document.getElementById("imagem").value = cat.imagem;
-        document.getElementById("dataEvento").value = cat.dataEvento || ""; // Sincroniza o campo dataEvento
         exibirStatus(`Item '${cat.nome}' selecionado para edição.`);
     }
 
@@ -256,8 +415,6 @@ async function inicializarCRUD() {
             descricao: document.getElementById("descricao").value,
             descricaodetalhada: document.getElementById("descricaodetalhada").value,
             imagem: document.getElementById("imagem").value,
-            // Adiciona dataEvento apenas se for Eventos
-            dataEvento: tipo === 'Eventos' ? document.getElementById("dataEvento").value : undefined 
         };
         try {
             await fetch(API_URL, {
@@ -284,8 +441,6 @@ async function inicializarCRUD() {
             descricao: document.getElementById("descricao").value,
             descricaodetalhada: document.getElementById("descricaodetalhada").value,
             imagem: document.getElementById("imagem").value,
-            // Adiciona dataEvento apenas se for Eventos
-            dataEvento: tipo === 'Eventos' ? document.getElementById("dataEvento").value : undefined
         };
         try {
             await fetch(`${API_URL}/${categoriaSelecionada.id}`, {
@@ -328,8 +483,11 @@ async function inicializarCRUD() {
 }
 
 if (typeof window !== 'undefined') {
-    window.carregarDetalhes = carregarDetalhes;
-    window.carregarCalendarioEventos = carregarCalendarioEventos; 
-    window.inicializarCRUD = inicializarCRUD;
-    window.carregarCategorias = carregarCategorias;
+    window.carregarDetalhes = carregarDetalhes;
+    window.inicializarCRUD = inicializarCRUD;
+    window.carregarCategorias = carregarCategorias; 
+    window.carregarFavoritos = carregarFavoritos; 
+    window.toggleFavorito = toggleFavorito;
+    window.inicializarBusca = inicializarBusca; 
+    window.debounce = debounce; 
 }
