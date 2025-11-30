@@ -78,29 +78,6 @@ body{
   font-size: .8rem;
 }
 
-.favorite-btn {
-    padding: 0.5rem !important; 
-    border: none !important;
-    filter: drop-shadow(0 0 2px rgba(0,0,0,0.5)); 
-    background-color: rgba(255, 255, 255, 0.8); 
-    border-radius: 50%; 
-    width: 40px; 
-    height: 40px; 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-}
-.favorite-btn svg {
-    width: 20px; 
-    height: 20px; 
-}
-.favorite-btn:hover svg.bi-heart-fill {
-    fill: darkred !important;
-}
-.favorite-btn:hover svg.bi-heart {
-    fill: #6c757d !important; 
-}
-
 .detail-hero{
   display:grid;
   grid-template-columns: 1fr;

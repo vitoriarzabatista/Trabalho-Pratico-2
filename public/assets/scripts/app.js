@@ -118,7 +118,7 @@ async function carregarCarrossel() {
 
     if (!carouselInner || !carouselIndicators) return;
 
-    const IDS_DESTAQUE = ["nhEn_dm", "2", "5"];
+    const IDS_DESTAQUE = ["1", "2", "5"];
 
     try {
         const res = await fetch(API_URL);
@@ -348,6 +348,59 @@ async function carregarDetalhes() {
     }
 }
 
+//Calendario
+async function carregarCalendarioEventos() {
+    const calendarEl = document.getElementById('calendar');
+    if (!calendarEl) return;
+
+    try {
+        const res = await fetch(API_URL);
+        const todasCategorias = await res.json();
+        const eventosDaVilla = todasCategorias
+            .filter(item => item.tipo === 'Eventos' && item.dataEvento)
+            .map(item => ({
+                title: item.nome, 
+                start: item.dataEvento, 
+                id: item.id, 
+                color: '#3e4733', 
+                url: `detalhes.html?id=${item.id}` 
+            }));
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth', 
+            locale: 'pt-br', 
+            initialDate: '2025-12-01', 
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,listWeek'
+            },
+            buttonText: {
+                today: 'Hoje',
+                month: 'Mês',
+                week: 'Semana',
+                list: 'Lista'
+            },
+            events: eventosDaVilla, 
+            eventClick: function(info) {
+                if (info.event.url) {
+                    window.location.href = info.event.url;
+                    return false; 
+                }
+            },
+            eventDidMount: function(info) {
+                info.el.title = info.event.title;
+            },
+            dayMaxEvents: true 
+        });
+
+        calendar.render();
+
+    } catch (err) {
+        console.error("Erro ao carregar o calendário:", err);
+        calendarEl.innerHTML = '<div class="alert alert-danger" role="alert">Erro ao carregar os dados dos eventos. Verifique a conexão com o JSON Server.</div>';
+    }
+}
 
 // CRUD de categorias 
 async function inicializarCRUD() {
@@ -490,4 +543,5 @@ if (typeof window !== 'undefined') {
     window.toggleFavorito = toggleFavorito;
     window.inicializarBusca = inicializarBusca; 
     window.debounce = debounce; 
+    window.carregarFullCalendar = carregarFullCalendar;
 }
