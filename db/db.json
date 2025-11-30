@@ -68,5 +68,34 @@
       "imagem": "img/gastronomia4.jpg",
       "id": "REBTRZm"
     }
+  ],
+  "usuarios": [
+    {
+      "id": 1,
+      "nome": "Usuário Teste",
+      "email": "teste@exemplo.com",
+      "senha": "123456789",
+      "favoritos": [
+        " "
+      ]
+    },
+    {
+      "id": "44b2",
+      "nome": "VITORIA",
+      "email": "vitoriaroza110@gmail.com",
+      "senha": "123456789",
+      "favoritos": [
+        "2",
+        "1",
+        "1RsVTXh"
+      ]
+    },
+    {
+      "id": "dab5",
+      "nome": "João",
+      "email": "joaobatista@gmail.com",
+      "senha": "123456789",
+      "favoritos": []
+    }
   ]
 }

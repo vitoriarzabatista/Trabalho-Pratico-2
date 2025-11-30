@@ -4,6 +4,31 @@
   --primary: #cfe8f7; 
   --accent: #c7d9c3;  
   --card-shadow: 0 6px 18px rgba(38,38,38,0.06);
+  --bs-primary: #12324a;
+  --bs-info: var(--accent);
+  --bs-heading-color: #12324a;
+  --bs-body-color: #222;
+}
+
+.text-info, .form-label.text-info {
+  color: var(--bs-heading-color) !important; 
+}
+
+.btn-info {
+  --bs-btn-bg: var(--bs-info);
+  --bs-btn-border-color: var(--bs-info);
+  --bs-btn-color: var(--bs-heading-color);
+  --bs-btn-hover-bg: #b0c2ac; 
+  --bs-btn-hover-border-color: #b0c2ac;
+}
+
+#loginModal .modal-header.bg-info {
+  background-color: var(--bs-info) !important;
+  border-bottom: 1px solid var(--bs-info);
+}
+
+.pill {
+  background: var(--accent);
 }
 
 *{box-sizing:border-box}

@@ -1,5 +1,7 @@
 const API_URL = "http://localhost:3000/categorias";
 const FAVORITOS_KEY = 'villaCetinaleFavoritos';
+const USER_API_URL = "http://localhost:3000/usuarios"; 
+const LOGGED_USER_KEY = "userLogado";
 
 function debounce(func, delay) {
     let timeout;
@@ -20,14 +22,21 @@ function setFavoritos(favoritos) {
     localStorage.setItem(FAVORITOS_KEY, JSON.stringify(favoritos));
 }
 
-function toggleFavorito(id, event) {
+async function toggleFavorito(id, event) {
     if (event) {
         event.stopPropagation();
         event.preventDefault();
     }
     
+    const user = getUsuarioLogado();
+
+    if (!user) {
+        alert('Você precisa estar logado para adicionar itens aos favoritos.');
+        return;
+    }
+
     const idString = String(id);
-    let favoritos = getFavoritos();
+    let favoritos = user.favoritos || []; 
     const index = favoritos.indexOf(idString);
 
     if (index > -1) {
@@ -38,20 +47,51 @@ function toggleFavorito(id, event) {
         alert('Adicionado aos favoritos!');
     }
 
-    setFavoritos(favoritos);
-    try { carregarCategorias(); } catch (e) {} 
-    try { carregarFavoritos(); } catch (e) {}
+    const usuarioAtualizado = {
+        ...user, 
+        favoritos: favoritos
+    };
+    
+    try {
+        const res = await fetch(`${USER_API_URL}/${user.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(usuarioAtualizado)
+        });
+
+        if (res.ok) {
+            const updatedUser = await res.json();
+            setUsuarioLogado(updatedUser); 
+            
+            if (document.getElementById('mainContentContainer')) {
+                carregarCategorias(document.getElementById('campoPesquisa')?.value || "");
+            }
+            if (document.getElementById('favoritosContainer')) {
+                carregarFavoritos();
+            }
+        } else {
+            alert('Erro ao salvar favoritos no servidor.');
+        }
+    } catch (e) {
+        console.error("Erro PUT no servidor:", e);
+        alert('Erro de conexão ao salvar favoritos.');
+    } 
 }
 
 async function carregarFavoritos() {
     const container = document.getElementById("favoritosContainer");
     if (!container) return;
 
-    const idsFavoritos = getFavoritos();
+    const user = getUsuarioLogado();
+    const idsFavoritos = user ? user.favoritos || [] : [];
     container.innerHTML = "";
 
     if (idsFavoritos.length === 0) {
-        container.innerHTML = `<div class="alert alert-info" role="alert">Você ainda não possui itens favoritos. Adicione alguns na <a href="index.html" class="alert-link">página principal</a>!</div>`;
+        if (user) {
+            container.innerHTML = `<div class="alert alert-info" role="alert">Você ainda não possui itens favoritos. Adicione alguns na <a href="index.html" class="alert-link">página principal</a>!</div>`;
+        } else {
+             container.innerHTML = `<div class="alert alert-warning" role="alert">Você precisa fazer login para visualizar seus favoritos.</div>`;
+        }
         return;
     }
     
@@ -162,6 +202,7 @@ async function carregarCarrossel() {
     }
 }
 
+//cards
 async function carregarCategorias(termoBusca = "") {
     try {
         const res = await fetch(API_URL);
@@ -172,13 +213,18 @@ async function carregarCategorias(termoBusca = "") {
         
         mainContainer.innerHTML = ""; 
 
+        const userLogado = getUsuarioLogado(); 
+        let favoritosAtuais = getFavoritos(); 
+        if (userLogado && userLogado.favoritos) {
+            favoritosAtuais = userLogado.favoritos; 
+        }
+
         const termo = termoBusca.toLowerCase().trim();
         if (termo) {
             itens = itens.filter(item => {
                 const nome = item.nome.toLowerCase();
                 const descricao = item.descricao.toLowerCase();
                 const tipo = item.tipo.toLowerCase();
-            
                 return nome.includes(termo) || descricao.includes(termo) || tipo.includes(termo);
             });
             
@@ -188,7 +234,6 @@ async function carregarCategorias(termoBusca = "") {
             }
         }
 
-        const favoritosAtuais = getFavoritos();
         const gruposPorTipo = agruparPor(itens, 'tipo');
 
         const descricoesCategoria = {
@@ -213,6 +258,12 @@ async function carregarCategorias(termoBusca = "") {
                 const isFavorito = favoritosAtuais.includes(String(item.id));
                 const heartClass = isFavorito ? 'text-danger' : 'text-secondary'; 
                 const heartIcon = isFavorito ? '❤️' : '🤍';
+                
+                const botaoFavoritoHTML = userLogado 
+                    ? `<a href="#" onclick="toggleFavorito('${item.id}', event)" class="position-absolute top-0 end-0 p-2 me-1 mt-1 fs-5 bg-white rounded-circle shadow-sm" style="z-index: 10;">
+                          <span class="${heartClass}" aria-label="${isFavorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">${heartIcon}</span>
+                       </a>`
+                    : '';
 
                 categoriaHTML += `
                     <div class="col">
@@ -252,36 +303,27 @@ async function carregarCategorias(termoBusca = "") {
 }
 
 function inicializarBusca() {
-    // CORREÇÃO: Usar os IDs do HTML
+
     const campoBusca = document.getElementById('campoPesquisa');
     const btnBusca = document.getElementById('btnPesquisar');
 
     if (campoBusca) {
-        
-        // NOVO: Versão da busca com atraso de 300ms
         const buscaAtrasada = debounce(() => {
-            // Chama a função carregarCategorias
             carregarCategorias(campoBusca.value);
         }, 300); 
-
-        // 1. Pesquisa DINÂMICA (Com Debounce no 'input')
         campoBusca.addEventListener('input', () => {
             if (campoBusca.value.trim() === "") {
-                carregarCategorias(); // Carrega tudo imediatamente
+                carregarCategorias(); 
             } else {
-                buscaAtrasada(); // Usa debounce
+                buscaAtrasada(); 
             }
-        });
-        
-        // 2. Pesquisa por Enter (Imediata)
+        }); 
         campoBusca.addEventListener('keyup', (e) => {
             if (e.key === 'Enter') {
                 carregarCategorias(campoBusca.value);
             }
         });
     }
-    
-    // 3. Pesquisa por Clique (Imediata)
     if (btnBusca && campoBusca) {
         btnBusca.addEventListener('click', () => {
              carregarCategorias(campoBusca.value);
@@ -399,6 +441,127 @@ async function carregarCalendarioEventos() {
     } catch (err) {
         console.error("Erro ao carregar o calendário:", err);
         calendarEl.innerHTML = '<div class="alert alert-danger" role="alert">Erro ao carregar os dados dos eventos. Verifique a conexão com o JSON Server.</div>';
+    }
+}
+
+//Login
+function getUsuarioLogado() {
+    const userJson = sessionStorage.getItem(LOGGED_USER_KEY);
+    return userJson ? JSON.parse(userJson) : null;
+}
+
+function setUsuarioLogado(user) {
+    sessionStorage.setItem(LOGGED_USER_KEY, JSON.stringify(user));
+}
+
+function logoutUser(event) {
+    if(event) event.preventDefault();
+    sessionStorage.removeItem(LOGGED_USER_KEY);
+    alert('Sessão encerrada com sucesso!');
+    window.location.href = 'index.html'; 
+}
+
+//Cadastro de Novo Usuário 
+async function addUser(nome, email, senha) {
+    const checkRes = await fetch(`${USER_API_URL}?email=${email}`);
+    const existingUsers = await checkRes.json();
+    
+    if (existingUsers.length > 0) {
+        alert('Erro: Este e-mail já está cadastrado.');
+        return false;
+    }
+
+    const newUser = { nome: nome, email: email, senha: senha, favoritos: [] };
+
+    try {
+        const postRes = await fetch(USER_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newUser)
+        });
+        return postRes.ok;
+    } catch (e) {
+        alert('Erro de conexão ao tentar cadastrar.');
+        return false;
+    }
+}
+
+// Login de Usuário 
+async function loginUser(email, senha) {
+    try {
+        const res = await fetch(`${USER_API_URL}?email=${email}&senha=${senha}`);
+        const usuarios = await res.json();
+
+        if (usuarios.length === 1) {
+            const user = usuarios[0];
+            setUsuarioLogado(user); 
+            return user;
+        }
+        return null;
+    } catch (e) {
+        console.error('Erro de conexão ao tentar login:', e);
+        return null;
+    }
+}
+
+const processaFormLogin = async (event) => {                
+    event.preventDefault();
+    var email = document.getElementById('username').value; 
+    var senha = document.getElementById('password').value;
+    
+    const user = await loginUser(email, senha); 
+
+    if (user) {
+        alert('Login bem-sucedido! Bem-vindo(a), ' + user.nome);
+        window.location.href = 'index.html'; 
+    } else {
+        alert('Usuário ou senha incorretos.'); 
+    }
+}
+
+const salvaNovoUsuario = async () => {
+    let nome  = document.getElementById('txt_nome').value;
+    let email  = document.getElementById('txt_email').value;
+    let senha  = document.getElementById('txt_senha').value; 
+    let senha2 = document.getElementById('txt_senha2').value;
+    if (senha != senha2) {
+        alert ('As senhas informadas não conferem.'); 
+        return;
+    }
+    const sucesso = await addUser(nome, email, senha); 
+    if (sucesso) {
+        alert ('Usuário salvo com sucesso. Prossiga com o login.'); 
+        const modalElement = document.getElementById('loginModal');
+        const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+        modal.hide(); 
+        
+        document.getElementById('txt_nome').value = '';
+        document.getElementById('txt_email').value = '';
+        document.getElementById('txt_senha').value = ''; 
+        document.getElementById('txt_senha2').value = '';
+    }
+};
+
+function atualizarInterfaceLogin() {
+    const user = getUsuarioLogado();
+    const navUl = document.querySelector('.site-header nav ul');
+
+    if (!navUl) return;
+
+    navUl.innerHTML = `
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+    `;
+
+    if (user) {
+        navUl.innerHTML += `
+            <li class="nav-item"><a class="nav-link" href="cadastro_categorias.html">Cadastro</a></li>
+            <li class="nav-item"><a class="nav-link" href="favoritos.html">Favoritos</a></li>
+            <li class="nav-item"><a class="nav-link text-danger" href="#" onclick="logoutUser(event)">Logout</a></li>
+        `;
+    } else {
+        navUl.innerHTML += `
+            <li class="nav-item"><a class="nav-link" href="login.html">Login</a></li>
+        `;
     }
 }
 
@@ -543,5 +706,5 @@ if (typeof window !== 'undefined') {
     window.toggleFavorito = toggleFavorito;
     window.inicializarBusca = inicializarBusca; 
     window.debounce = debounce; 
-    window.carregarFullCalendar = carregarFullCalendar;
+    window.carregarFullCalendar = carregarCalendarioEventos;
 }
